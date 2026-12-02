@@ -20,7 +20,7 @@
 .r-nav button { flex-shrink:0; border:0; background:transparent; color:var(--text-2); padding:10px 16px; border-radius:7px; cursor:pointer; font:inherit; font-size:13px; }
 .r-nav button.on { background:var(--surface); color:var(--accent); box-shadow:0 1px 4px #0001; font-weight:700; }
 .r-btn { border:1px solid var(--line); color:var(--text); background:var(--surface); border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; font-size:12px; }
-.r-btn.primary { border-color:var(--accent); color:var(--accent); }
+.r-btn.primary { border-color:var(--accent); background:var(--accent); color:#fff; }
 .r-btn:disabled { opacity:.45; cursor:default; }
 .r-toolbar { margin:12px 0 16px; }
 .r-toolbar label { display:flex; gap:7px; align-items:center; color:var(--text-2); font-size:12px; }
