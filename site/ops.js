@@ -10,7 +10,7 @@
   const REPO = (() => {
     const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
     const p = location.pathname.split("/").filter(Boolean)[0];
-    return h && p ? `${h[1]}/${p}` : "XIXI231225/stock-dashboard";
+    return h && p ? `${h[1]}/${p}` : "lemon145221/stock-dashboard";
   })();
   const API = "https://api.github.com/repos/" + REPO;
   const TRADES = "live/trades.csv", CONFIG = "live/config.json", WORKFLOW = "daily.yml";
