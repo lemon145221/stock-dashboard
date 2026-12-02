@@ -140,7 +140,7 @@
   function picks() {
     const out = [];
     (D?.live?.holdings || []).forEach((h) => out.push({ v: "h:" + h.code, t: `持仓 · ${h.name} ${h.code}（${h.shares}股）`, h }));
-    (D?.latest?.signals || []).forEach((s) => { if (!out.some((o) => o.v.endsWith(s.code))) out.push({ v: "s:" + s.code, t: `明日${s.kind} · ${s.name} ${s.code}`, s }); });
+
     return out;
   }
 
@@ -377,8 +377,8 @@
   // ---------- 挂到页面
   function mount() {
     const card = $("#ops-card"); if (!card) return;
-    card.innerHTML = `<div class="card-h"><h2>记录今天的实盘操作</h2><button class="sec" id="ops-update" title="让 GitHub 现在就抓今天的收盘数据">↻ 更新行情</button></div>
-      <p class="hint">填好点保存：自动写进成交记录并重建网页（1–3 分钟后刷新出新的持仓和明日操作）。选持仓/明日信号会自动带出来源、信号日、卖出股数和止盈价，改成实际成交价即可。</p>
+    card.innerHTML = `<div class="card-h"><h2>手动记录已成交</h2><button class="sec" id="ops-update" title="让 GitHub 现在就抓今天的收盘数据">↻ 更新行情</button></div>
+      <p class="hint">只填写你在券商实际完成的成交价、股数与费用。保存后更新个人记账；技术交易计划与行情触价不会自动写入这里。</p>
       ${formHTML()}<div id="ops-recent"></div>${setupHTML()}`;
     $("#f-date").value = today();
     $("#f-op").onchange = () => onOp();

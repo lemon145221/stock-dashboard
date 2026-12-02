@@ -68,17 +68,6 @@
   }));
 
   // ---------- 实盘
-  const stepPill = (k) => `<span class="pill ${k === "卖出" || k === "时间止损" ? "warn" : k === "补仓" ? "fill" : k === "止盈" ? "ok" : ""}">${esc(k)}</span>`;
-  function livePlanHTML(R) {
-    if (R.holdings_confirmed === false) return `<div class="empty">持仓与可用现金尚未录入，账户操作计划待补齐。</div>`;
-    const hold = R.plan.map((p) => `<div class="sig"><div class="h">${stock(p.name, p.code)}<span class="muted" style="font-weight:400;font-size:13px">持仓</span></div>` +
-      p.steps.map((s) => `<div class="b">${stepPill(s.kind)} ${esc(s.text)}</div>`).join("") + "</div>").join("");
-    const sigs = R.signals.map((s) => `<div class="sig"><div class="h"><span class="pill ${s.kind === "主信号" ? "main" : "fill"}">${esc(s.kind)}</span>${stock(s.name, s.code)}
-      <span class="pill ${s.buy ? "ok" : ""}">${s.buy ? "买入" : "不买"}</span></div>
-      <div class="b">${esc(s.text)}</div>
-      ${s.buy ? `<div class="b">开盘价 = 涨停 ${num(s.next_lu)} 或 跌停 ${num(s.next_ld)} 则放弃。</div>` : ""}</div>`).join("");
-    return (hold || sigs) ? hold + sigs : `<div class="empty">空仓，且今日收盘没有信号 → 下一交易日不操作。</div>`;
-  }
   function renderLiveBrief(R) {
     const el = $("#live-brief");
     if (!R || !R.plan) { el.innerHTML = ""; return; }
@@ -95,15 +84,8 @@
       ["持仓记录", R.holdings_confirmed === false ? "未完整录入" : `${R.holdings.length} 只`, "仅显示你的已录入持仓"],
       ["个人盈亏", R.total_ret != null ? pct(R.total_ret, 2, true) : "待核算", "补齐个人记录后计算"],
     ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    $("#live-plan").innerHTML = livePlanHTML(R);
-    $("#live-hold").innerHTML = R.holdings.length ? R.holdings.map((h) => `<div class="hold"><div class="h"><span><span class="pill ${h.src === "主信号" ? "main" : h.src === "补位" ? "fill" : ""}">${esc(h.src)}</span> ${stock(h.name, h.code)}</span>
-        <span class="${cls(h.pnl)}">${h.pnl > 0 ? "+" : ""}${yuan(h.pnl)} 元（${pct(h.ret, 2, true)}）</span></div>
-        <div class="kv"><div><span>持股</span>${h.shares} 股</div><div><span>持仓均价</span>${num(h.avg, 3)}</div><div><span>收盘（${esc(h.close_date || "")}）</span>${num(h.close)}</div><div><span>市值</span>${yuan(h.mv)}</div>
-        <div><span>止盈挂单（均价×1.05）</span>${num(h.tp)}${h.tp_reachable ? "" : `<br><span class="muted">明日涨停${num(h.next_lu)}，到不了</span>`}</div>
-        <div><span>已买笔数</span>${h.lots}/3${h.next_add ? `（收盘≤${num(h.next_add.trigger)} 补到约${yuan(h.next_add.target_amt)}元）` : ""}</div>
-        <div><span>时间止损</span>${h.cnt >= 3 ? "已到期，应卖出" : `再过 ${h.time_stop_in} 个交易日收盘（未止盈时）`}</div>
-        <div><span>首次买入 / 最后买入</span>${esc(h.entry)} / ${esc(h.last_buy)}</div>
-        <div><span>首档金额</span>${yuan(h.lot)} 元<br><span class="muted">${h.lot_basis === "规则比例" ? "按规则比例×前一日总资产" : "按实际首笔金额"}</span></div></div></div>`).join("") : `<div class="empty">暂无已录入的个人持仓。</div>`;
+    $("#live-plan").innerHTML = `<div class="empty">已录入持仓 ${R.holdings.length} 只，已记录资金与成交 ${R.flows.length} 笔。此页只显示真实记录；技术交易计划在“我的研究”中单独查看。</div>`;
+    $("#live-hold").innerHTML = R.holdings.length ? R.holdings.map((h) => `<div class="hold"><div class="h"><span>${stock(h.name,h.code)}</span><span class="${cls(h.pnl)}">${yuan(h.pnl)} 元（${pct(h.ret,2,true)}）</span></div><div class="kv"><div><span>实际持股</span>${h.shares} 股</div><div><span>持仓均价</span>${num(h.avg,3)}</div><div><span>参考收盘</span>${num(h.close)}<br>${esc(h.close_date||"")}</div><div><span>持仓市值</span>${yuan(h.mv)}</div><div><span>首次记录买入</span>${esc(h.entry)}</div><div><span>最后记录买入</span>${esc(h.last_buy)}</div></div></div>`).join("") : `<div class="empty">暂无已录入的个人持仓。</div>`;
     $("#live-closed").innerHTML = R.closed.length ? `<thead><tr><th class="l">来源</th><th class="l">股票</th><th>买入日</th><th>买入价</th><th>卖出日</th><th>卖出价</th><th>笔数</th><th>累计买入</th><th>净盈亏</th><th>收益率</th><th class="l">备注</th></tr></thead><tbody>` +
       R.closed.map((t) => `<tr><td class="l"><span class="pill ${t.src === "主信号" ? "main" : t.src === "补位" ? "fill" : ""}">${esc(t.src)}</span></td><td class="l">${stock(t.name, t.code)}</td><td>${t.entry}</td><td>${num(t.entry_px)}</td><td>${t.exit}</td><td>${num(t.exit_px)}</td><td>${t.lots}</td><td>${yuan(t.invested)}</td><td class="${cls(t.pnl)}">${yuan(t.pnl)}</td><td class="${cls(t.ret)}">${pct(t.ret, 2, true)}</td><td class="l">${esc(t.note)}</td></tr>`).join("") + "</tbody>"
       : `<tbody><tr><td class="l empty">还没有平仓记录</td></tr></tbody>`;

@@ -7,7 +7,7 @@
 <meta name="description" content="全A股逐股扫描、盘前候选和走势估计、板块观察、午盘与收盘核验、技术指标学习记录">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="research.css">
+<link rel="stylesheet" href="research.css?v=technical-plans-20261202">
 </head>
 <body>
 <header class="top">
@@ -21,7 +21,7 @@
     </div>
     <div class="top-right">
       <span class="badge" id="status-badge">—</span>
-      <button class="ghost wide" id="update-btn" title="让 GitHub 现在就抓今天的收盘数据并更新网页">↻ 更新</button>
+      <button class="ghost wide" id="update-btn" title="让 GitHub 现在就抓今天的收盘数据并更新网页">↻ 收盘行情</button>
       <button class="ghost" id="theme-btn" title="切换深浅色">◐</button>
     </div>
   </div>
@@ -29,7 +29,7 @@
     <button data-tab="research" class="on">我的研究</button>
     <button data-tab="today">主板行情</button>
     <button data-tab="live">我的账户</button>
-    <button data-tab="signal">F版信号</button>
+    <button data-tab="signal">原F策略参考</button>
     <button data-tab="market">市场历史</button>
     <button data-tab="quality">数据质量</button>
     <button data-tab="rules">规则说明</button>
@@ -60,8 +60,8 @@
     <div id="live-warn"></div>
     <div class="tiles" id="live-tiles"></div>
     <div class="card">
-      <h2>下一交易日操作（按F版规则）</h2>
-      <p class="hint">根据你同步过来的真实成交记录 + 当日收盘计算。止盈价 = 你的持仓均价×1.05（向上取到分）；补仓线 = 均价×0.97；时间止损从最后一次买入后按该股实际交易日计数。</p>
+      <h2>真实账户记录</h2>
+      <p class="hint">账户只按你确认的现金、持仓和已成交记录更新。策略计划或价格触发不会自动记为你的买入或卖出。</p>
       <div id="live-plan"></div>
     </div>
     <div class="card">
@@ -134,8 +134,8 @@
   </section>
 </main>
 <footer class="wrap foot">数据来自公开行情接口，仅供研究记录，不构成投资建议。回测参数在同一段历史上选出，存在过拟合风险。</footer>
-<script src="ops.js"></script>
-<script src="app.js?v=single-account-20261202"></script>
-<script src="research.js?v=rule-guide-20261202"></script>
+<script src="ops.js?v=actual-records-20261202"></script>
+<script src="app.js?v=technical-plans-20261202"></script>
+<script src="research.js?v=technical-plans-20261202"></script>
 </body>
 </html>

@@ -126,6 +126,9 @@ def live_account(data: Path, latest=None):
                 result["plan"] = []
                 result["signals"] = []
                 result["warnings"] = ["持仓与可用现金尚未录入，个人总资产、盈亏及操作计划暂不计算。"] + result.get("warnings", [])
+            result["plan"] = []
+            result["signals"] = []
+            result["warnings"] = [w for w in result.get("warnings", []) if not w.startswith("非策略信号的操作")]
         return result
     except Exception:  # noqa: BLE001
         print("实盘账户计算失败\n" + traceback.format_exc())
@@ -142,7 +145,8 @@ def build_site(data: Path, site: Path):
     account_names = tuple(source_latest.get("accounts", {})) + ("回测账户", "回测成交", "实盘·", "二次买")
 
     def public_alerts(alerts):
-        return [a for a in alerts if not any(name in (a.get("title", "") + a.get("detail", "")) for name in account_names)]
+        return [a for a in alerts if not a.get("title", "").startswith("明日开盘")
+                and not any(name in (a.get("title", "") + a.get("detail", "")) for name in account_names)]
 
     public_latest = {k: v for k, v in source_latest.items() if k != "accounts"}
     public_latest["alerts"] = public_alerts(source_latest.get("alerts", []))
@@ -156,6 +160,11 @@ def build_site(data: Path, site: Path):
                rows=[[r["date"], int(r["ldn"]), float(r["breadth"]), float(r["eff_ma3"]) if r["eff_ma3"] else None,
                       int(r["n_traded"])] for r in rows]), d / "market.json")
     L = live_account(data)
+    if L and not L.get("error"):
+        actual_fields = ("code", "name", "shares", "avg", "close", "close_date", "mv", "pnl", "ret", "entry", "last_buy", "src")
+        L["holdings"] = [{k: h.get(k) for k in actual_fields} for h in L.get("holdings", [])]
+        for key in ("sizing", "main_pct", "fill_pct", "max_fires"):
+            L.pop(key, None)
     jdump(L or {}, d / "live.json")
     runs = []
     p = data / "history/runs.jsonl"

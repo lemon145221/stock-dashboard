@@ -1,4 +1,12 @@
 #research-root { --r-accent:#2463ad; padding-top:6px; }
+.r-plan-priority { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0; }
+.r-plan-card { padding:20px; border:1px solid var(--accent); background:var(--surface); border-radius:12px; }
+.r-plan-card h3 { margin:10px 0 3px; font-size:19px; }
+.r-entry { background:var(--pool-bg); padding:13px; border-radius:8px; font-size:13px; }
+.r-entry b { display:block; margin-top:5px; font-size:25px; color:var(--accent); }
+.r-price-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+.r-price-grid span { display:block; color:var(--text-2); font-size:12px; }.r-price-grid b { display:block; font-size:21px; margin-top:5px; }
+@media(max-width:760px) { .r-plan-priority { grid-template-columns:1fr; }.r-plan-card{padding:16px} }
 .r-hero { padding:28px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(125deg,var(--surface),var(--pool-bg)); margin-bottom:18px; }
 .r-kicker { color:var(--accent); font-size:12px; letter-spacing:.12em; font-weight:700; }
 .r-hero h2 { font-size:28px; margin:9px 0; letter-spacing:-.04em; }
