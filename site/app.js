@@ -39,6 +39,7 @@
   // ---------- 今日
   function renderToday(L) {
     $("#asof").textContent = `数据日期 ${L.date} · 更新于 ${L.generated_at}（北京时间）`;
+    window.PlatformFreshness?.recordF(L);
     const reds = L.alerts.filter((a) => a.level === "red"), yel = L.alerts.filter((a) => a.level === "yellow");
     const b = $("#status-badge");
     if (reds.length) { b.className = "badge crit"; b.textContent = `数据异常 ${reds.length}`; }

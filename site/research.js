@@ -50,7 +50,7 @@
     const D=state.data, C=D.coverage, f=current().premarket.forecast, P=D.trading_plan?.plan?.trade_date===state.day?D.trading_plan.plan:null;
     const suspended=suspensions(D.trading_plan);
     const activePriority=(P?.candidates||[]).filter(r=>r.group==="priority"&&!suspended.has(r.symbol)&&D.trading_plan.risk_checks?.[r.symbol]?.status==="pass").length;
-    root.innerHTML=`<div class="r-hero"><div class="r-hero-head"><div><div class="r-kicker">我的研究 / 全 A 股</div><h2>今日买卖计划与复盘</h2><p>先看触发条件、买入区间与退出参考，再核对真实成交。</p></div><button class="r-btn primary" data-action="refresh">↻ 刷新计划与复盘</button></div><div class="r-stats"><div class="r-stat"><span>全市场逐股扫描</span><b>${n(C.audited,0)}</b><span>上海、深圳、北交所</span></div><div class="r-stat"><span>计划制定时的现金</span><b>${P?n(P.budget.available_cash,0):"—"}</b><span>真实余额见“我的账户”</span></div><div class="r-stat"><span>技术条件计划</span><b>${P?.candidates.length||0}<small style="font-size:13px"> 只</small></b><span>当前可执行优先 ${activePriority} 只 · 未确认成交</span></div><div class="r-stat"><span>最近已完成日线</span><b style="font-size:20px">${esc(D.research_data_freshness?.completed_daily_date||C.technical_date||"待补齐")}</b><span>原冻结审核日线 ${esc(C.technical_date||"待补齐")} · 网页同步 ${esc(clock(D.generated_at))}</span></div></div></div>
+    root.innerHTML=`<div class="r-hero"><div class="r-hero-head"><div><div class="r-kicker">我的研究 / 全 A 股</div><h2>今日买卖计划与复盘</h2><p>先看触发条件、买入区间与退出参考，再核对真实成交。</p></div><button class="r-btn primary" data-action="refresh">↻ 同步行情、板块与页面</button></div><div class="r-stats"><div class="r-stat"><span>全市场逐股扫描</span><b>${n(C.audited,0)}</b><span>上海、深圳、北交所</span></div><div class="r-stat"><span>计划制定时的现金</span><b>${P?n(P.budget.available_cash,0):"—"}</b><span>真实余额见“我的账户”</span></div><div class="r-stat"><span>技术条件计划</span><b>${P?.candidates.length||0}<small style="font-size:13px"> 只</small></b><span>当前可执行优先 ${activePriority} 只 · 未确认成交</span></div><div class="r-stat"><span>最近已完成日线</span><b style="font-size:20px">${esc(D.research_data_freshness?.completed_daily_date||C.technical_date||"待补齐")}</b><span>原冻结审核日线 ${esc(C.technical_date||"待补齐")} · 网页同步 ${esc(clock(D.generated_at))}</span></div></div></div>
     <div class="r-toolbar"><label>查看日期 <select id="r-day">${D.days.slice().reverse().map(x=>`<option ${x.day===state.day?"selected":""}>${esc(x.day)}</option>`).join("")}</select></label><span class="r-muted">${esc(D.strategy_version)} · 北京时间</span></div>${timeline()}
     <nav class="r-nav" aria-label="个人研究栏目">${[["plans","今日买卖计划"],["cards","双模型决策与复盘"],["picks","原盘前记录"],["sectors","板块观察"],["noon","午盘复盘"],["close","收盘复盘"],["universe","全A扫描"],["learning","学习记录"],["help","使用说明"]].map(([id,t])=>`<button data-page="${id}" class="${state.page===id?"on":""}">${t}</button>`).join("")}</nav><div id="r-content"></div><p class="r-small">${esc(D.schedule.execution)} 研究模型为历史统计基线，缺失的财报、资金和风险证据会保留在逐股判定中。</p>`;
     const content=root.querySelector("#r-content");
@@ -113,9 +113,9 @@
     return `<div class="card"><h2>候选名单与走势估计</h2>${modes}${body}</div>${chartPanel()}`;
   }
   function sectorPanel() {
-    const s=state.data.sectors, key="return_pct_"+state.sectorWindow;
+    const s=state.data.current_market_sectors || state.data.sectors, key="return_pct_"+state.sectorWindow;
     const rows=s.rows.slice().sort((a,b)=>(b[key]??-999)-(a[key]??-999));
-    return `<div class="card"><div class="r-toolbar"><h2>板块观察 · ${esc(s.market_date)}</h2><select id="r-sector-window"><option value="1d" ${state.sectorWindow==="1d"?"selected":""}>当日涨幅排序</option><option value="5d" ${state.sectorWindow==="5d"?"selected":""}>五日涨幅排序</option></select></div>${note(`已识别 ${s.rows.length} 个行业、${s.mapped_stocks} 只成员。${s.note}`)}<div class="r-grid">${rows.slice(0,6).map((x,i)=>`<div class="r-sector"><span class="r-muted">观察顺序 ${i+1}</span><h3>${esc(x.name)}</h3><strong class="${cl(x[key])}">${pct(x[key])}</strong><p>已识别成员 ${x.member_count} 只<br>当日有效行情 ${x.valid_price_count} 只</p></div>`).join("")}</div>${table(["行业","当日涨跌","五日涨跌","成员数","资金证据"],rows.map(x=>`<tr><td>${esc(x.name)}</td><td class="${cl(x.return_pct_1d)}">${pct(x.return_pct_1d)}</td><td class="${cl(x.return_pct_5d)}">${pct(x.return_pct_5d)}</td><td>${x.member_count}</td><td>待补齐</td></tr>`).join(""))}<p class="r-small">行业涨幅用于观察强弱；正式板块推荐仍需资金、持续性及风险证据。资料时间 ${esc(clock(s.as_of))}。</p></div>`;
+    return `<div class="card"><div class="r-toolbar"><h2>板块观察 · ${esc(s.market_date)}</h2><select id="r-sector-window"><option value="1d" ${state.sectorWindow==="1d"?"selected":""}>当日涨幅排序</option><option value="5d" ${state.sectorWindow==="5d"?"selected":""}>五日涨幅排序</option></select></div>${note(`已识别 ${s.rows.length} 个行业、${s.mapped_stocks} 只成员。${s.note}`)}<div class="r-grid">${rows.slice(0,6).map((x,i)=>`<div class="r-sector"><span class="r-muted">观察顺序 ${i+1}</span><h3>${esc(x.name)}</h3><strong class="${cl(x[key])}">${pct(x[key])}</strong><p>已识别成员 ${x.member_count} 只<br>当日有效行情 ${x.valid_price_count} 只</p></div>`).join("")}</div>${table(["行业","当日涨跌","五日涨跌","成员数","资金证据"],rows.map(x=>`<tr><td>${esc(x.name)}</td><td class="${cl(x.return_pct_1d)}">${pct(x.return_pct_1d)}</td><td class="${cl(x.return_pct_5d)}">${pct(x.return_pct_5d)}</td><td>${x.member_count}</td><td>待补齐</td></tr>`).join(""))}<p class="r-small">行业涨幅用于观察强弱；正式板块推荐仍需资金、持续性及风险证据。资料时间 ${esc(clock(s.as_of))}。${s.membership_as_of?" 行业成员表时间 "+esc(clock(s.membership_as_of))+"；未核实行情 "+(s.missing_symbols?.length||0)+" 只，保留待核实。":""}</p></div>`;
   }
   function reviewPanel(phase) {
     const r=current()[phase], m=r.metrics||{}, label=phase==="noon"?"午盘":"收盘";
@@ -169,7 +169,7 @@
     const page=e.target.closest("[data-page]");if(page){state.page=page.dataset.page;shell();return;}
     const s=e.target.closest("[data-stock]");if(s){state.symbol=s.dataset.stock;shell();return;}
     const action=e.target.closest("[data-action]")?.dataset.action;
-    if(action==="refresh")refresh(true);
+    if(action==="refresh")window.PlatformFreshness?.request ? window.PlatformFreshness.request() : window.OPS?.update();
     if(action==="prev"||action==="next"){state.offset+=action==="prev"?-25:25;universeTable();}
     if(action==="download"&&state.universe){const csv=[state.universe.columns,...filtered()].map(r=>r.map(v=>{let s=Array.isArray(v)?v.join("、"):String(v??"");if(typeof v!=="number"&&/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}).join(",")).join("\r\n");const u=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download=`全A扫描_${state.data.coverage.technical_date}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
   });
@@ -185,7 +185,7 @@
   async function refresh(force=false) {
     if(busy||(!force&&Date.now()-lastChecked<60000))return;
     busy=true;lastChecked=Date.now();
-    try{const d=await get("research-data/research.json");if(d.schema_version!==1)throw new Error("研究数据版本不支持");const changed=!state.data||state.data.generated_at!==d.generated_at;const wasToday=state.day===state.data?.today;state.data=d;window.StockRealtime?.configureResearch(d);if(!state.day||wasToday)state.day=d.today;if(changed||force){state.universe=null;shell();}}
+    try{const d=await get("research-data/research.json");if(d.schema_version!==1)throw new Error("研究数据版本不支持");const changed=!state.data||state.data.generated_at!==d.generated_at;const wasToday=state.day===state.data?.today;state.data=d;window.PlatformFreshness?.recordResearch(d);window.StockRealtime?.configureResearch(d);if(!state.day||wasToday)state.day=d.today;if(changed||force){state.universe=null;shell();}}
     catch(e){if(!state.data)root.innerHTML=empty("研究结果暂时无法加载。"+e.message);else if(force)alert("刷新失败，保留上次研究结果："+e.message);}
     finally{busy=false;}
   }

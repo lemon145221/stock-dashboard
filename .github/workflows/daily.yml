@@ -10,7 +10,7 @@ on:
     - cron: "40 11 * * 1-5"
   push:
     branches: [main]
-    paths: ["site/**", "engine/sitedata.py", "engine/live.py", "run_daily.py", "live/**"]
+    paths: ["site/**", "tools/platform_refresh.py", "research/industry_membership.json", ".github/workflows/daily.yml", "engine/sitedata.py", "engine/live.py", "run_daily.py", "live/**"]
   workflow_dispatch:
     inputs:
       mode:
@@ -67,28 +67,26 @@ jobs:
         id: run
         run: |
           MODE="${{ github.event.inputs.mode || 'daily' }}"
-          [ "${{ github.event_name }}" = "push" ] && MODE=build
           echo "mode=$MODE"
           set -o pipefail
           case "$MODE" in
-            build)   python run_daily.py --data databranch --site _site --build | tee out/run.log
+            build)   python tools/platform_refresh.py --data databranch --site _site --mode build | tee out/run.log
                      echo "deploy=yes" >> "$GITHUB_OUTPUT" ;;
             selftest) python run_daily.py --data databranch --site _site --selftest | tee out/run.log ;;
             dry-run) python run_daily.py --data databranch --site _site --dry-run ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }} | tee out/run.log ;;
-            *)       python run_daily.py --data databranch --site _site ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }} | tee out/run.log
-                     [ "$(cat out/result.txt 2>/dev/null)" = "ok" ] && echo "deploy=yes" >> "$GITHUB_OUTPUT" || true ;;
+            *)       python tools/platform_refresh.py --data databranch --site _site ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }} | tee out/run.log
+                     echo "deploy=yes" >> "$GITHUB_OUTPUT" ;;
           esac
 
       - name: 保存数据分支
-        if: success() && (github.event.inputs.mode || 'daily') == 'daily' && github.event_name != 'push'
+        if: success() && (github.event.inputs.mode || 'daily') == 'daily'
         run: |
           cd databranch
           if [ -d .git ] && [ -z "$(git status --porcelain)" ]; then echo "数据无变化"; exit 0; fi
-          rm -rf .git
-          git init -q -b data
+          if [ ! -d .git ]; then git init -q -b data; fi
           git add -A
           git -c user.name="dashboard-bot" -c user.email="dashboard-bot@users.noreply.github.com" commit -qm "数据更新 $(date '+%F %T')"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:data
           echo "数据分支已推送"
 
       - name: 发送提醒（数据已保存后才发）

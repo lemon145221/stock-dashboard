@@ -7,7 +7,7 @@
 <meta name="description" content="全A股逐股扫描、盘前候选和走势估计、板块观察、午盘与收盘核验、技术指标学习记录">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="research.css?v=b12-b21-20261203">
+<link rel="stylesheet" href="research.css?v=sync-20261203">
 </head>
 <body>
 <header class="top">
@@ -21,10 +21,11 @@
     </div>
     <div class="top-right">
       <span class="badge" id="status-badge">—</span>
-      <button class="ghost wide" id="update-btn" title="让 GitHub 现在就抓今天的收盘数据并更新网页">↻ 收盘行情</button>
+      <button class="ghost wide" id="update-btn" title="同步原F收盘行情和板块数据，完成后重载各研究区块">↻ 同步行情与板块</button>
       <button class="ghost" id="theme-btn" title="切换深浅色">◐</button>
     </div>
   </div>
+  <div class="wrap r-small" id="platform-sync-status" aria-live="polite">正在核对原F与板块的同步日期…</div>
   <div class="wrap rt-tools" aria-label="只读实时行情">
     <button class="ghost" id="rt-refresh">刷新实时价</button>
     <label><input type="checkbox" id="rt-auto"> 10 秒自动刷新</label>
@@ -142,11 +143,12 @@
   </section>
 </main>
 <footer class="wrap foot">数据来自公开行情接口，仅供研究记录，不构成投资建议。回测参数在同一段历史上选出，存在过拟合风险。</footer>
-<script src="ops.js?v=b12-b21-20261203"></script>
-<script src="market-calendar.js?v=b12-b21-20261203"></script>
-<script src="realtime-quotes.js?v=b12-b21-20261203"></script>
-<script src="research-cards.js?v=b12-b21-20261203"></script>
-<script src="app.js?v=b12-b21-20261203"></script>
-<script src="research.js?v=b12-b21-20261203"></script>
+<script src="platform-freshness.js?v=sync-20261203"></script>
+<script src="ops.js?v=sync-20261203"></script>
+<script src="market-calendar.js?v=sync-20261203"></script>
+<script src="realtime-quotes.js?v=sync-20261203"></script>
+<script src="research-cards.js?v=sync-20261203"></script>
+<script src="app.js?v=sync-20261203"></script>
+<script src="research.js?v=sync-20261203"></script>
 </body>
 </html>

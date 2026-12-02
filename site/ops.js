@@ -82,7 +82,18 @@
   }
 
   // 等 Actions 跑完 → 刷新页面数据
-  async function waitRun(filter, label) {
+  async function verifyPublished(runId) {
+    let last=null;
+    for(let attempt=0;attempt<8;attempt++) {
+      try {
+        const response=await fetch("data/platform_refresh.json?v="+Date.now(),{cache:"no-store"});
+        if(response.ok){last=await response.json();if(String(last.workflow_run_id)===String(runId))return last;}
+      } catch(e) { /* Keep waiting for the newly deployed public status, never send the token here. */ }
+      await new Promise(resolve=>setTimeout(resolve,2500));
+    }
+    return last && String(last.workflow_run_id)===String(runId)?last:null;
+  }
+  async function waitRun(filter, label, verifySync=false) {
     const t0 = Date.now(); let run = null;
     while (Date.now() - t0 < 12 * 60e3) {
       await new Promise((r) => setTimeout(r, run ? 8000 : 5000));
@@ -98,8 +109,12 @@
         continue;
       }
       if (run.conclusion === "success") {
-        say(`<b>${label}：完成</b><div>正在刷新页面…</div>`, "ok");
-        setTimeout(() => location.reload(), 4000);   // 给 Pages 一点生效时间
+        if(verifySync) {
+          const result=await verifyPublished(run.id);
+          if(window.PlatformFreshness?.complete(result,run.id))say(`<b>同步完成：${esc(result.target_trade_date)}</b><div>原F行情与板块数据日期一致，正在重载页面…</div>`,"ok");
+          else say(`<b>同步未全部通过</b><div>原F：${esc(result?.components?.f_market?.status || "待核实")}；板块：${esc(result?.components?.sectors?.status || "待核实")}。${link}，页面将保留各来源实际日期。</div>`,"bad");
+        } else say(`<b>${label}：完成</b><div>正在刷新页面…</div>`, "ok");
+        setTimeout(() => location.reload(), verifySync?6000:4000);
       } else {
         say(`<b>${label}：失败（${esc(run.conclusion)}）</b><div>${link}</div>`, "bad");
       }
@@ -108,14 +123,17 @@
     say(`<b>${label}</b><div>等了很久还没结束，稍后手动刷新页面看看。</div>`, "bad");
   }
 
+  let refreshing=false;
   async function triggerUpdate() {
+    if(refreshing)return;
     if (!token()) { openSetup(); say("先在 <b>实盘 → 网页操作设置</b> 填一次 GitHub 令牌", "", false); return; }
     const since = new Date(Date.now() - 60e3).toISOString();
-    say("<b>更新行情</b><div>正在通知 GitHub…</div>");
+    refreshing=true;say("<b>同步原F行情与板块</b><div>正在通知 GitHub；已完成日线更新，研究卡片保留原审计时点…</div>");
     try {
       await gh(`/actions/workflows/${WORKFLOW}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs: { mode: "daily" } }) });
-    } catch (e) { say(`<b>更新失败</b><div>${esc(e.message)}</div>`, "bad"); return; }
-    waitRun({ q: "event=workflow_dispatch", match: (r) => r.created_at >= since }, "更新行情（收盘后才有当天数据；已是最新会直接跳过）");
+      await waitRun({ q: "event=workflow_dispatch", match: (r) => r.created_at >= since }, "同步原F行情与板块（仅使用已完成行情；等待部署与日期核验）",true);
+    } catch (e) { say(`<b>更新失败</b><div>${esc(e.message)}</div>`, "bad"); }
+    finally {refreshing=false;}
   }
 
   // ---------- 记录表单
