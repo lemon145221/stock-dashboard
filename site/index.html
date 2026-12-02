@@ -28,9 +28,8 @@
   <nav class="wrap tabs" id="tabs">
     <button data-tab="research" class="on">我的研究</button>
     <button data-tab="today">主板行情</button>
-    <button data-tab="live">实盘</button>
+    <button data-tab="live">我的账户</button>
     <button data-tab="signal">F版信号</button>
-    <button data-tab="account">回测账户</button>
     <button data-tab="market">市场历史</button>
     <button data-tab="quality">数据质量</button>
     <button data-tab="rules">规则说明</button>
@@ -70,7 +69,7 @@
       <div id="live-hold"></div>
     </div>
     <div class="card">
-      <div class="card-h"><h2>资金曲线</h2><div class="legend" id="live-legend"></div></div>
+      <div class="card-h"><h2>我的资金记录</h2><div class="legend" id="live-legend"></div></div>
       <div class="chart" id="live-chart"></div>
     </div>
     <div class="card">
@@ -92,49 +91,13 @@
     </div>
     <div class="card">
       <h2>观察池（首次进入20日涨幅前二，观察10个交易日）</h2>
-      <p class="hint">观察期内任一天：收盘跌5%~10%（非一字跌停）、当天流通市值≥80亿、全市场主板非ST跌停家数&gt;3 → 次日开盘买（主信号）。F版原账户每次进池只买第1个买点；二次买对照账户最多买前2个。</p>
+      <p class="hint">观察期内任一天：收盘跌5%~10%（非一字跌停）、当天流通市值≥80亿、全市场主板非ST跌停家数&gt;3 → 次日开盘买（主信号）。每次进池只记录首次触发的F版观察信号。</p>
       <div class="tbl-wrap"><table id="pool-table"></table></div>
     </div>
     <div class="card">
       <h2>补位候选（今日20日涨幅前20，不在观察期内）</h2>
       <p class="hint">下一交易日若收盘跌5%~10%、非一字、市值≥80亿 → 再下一日开盘、且开盘时一只都没持有才买。</p>
       <div class="tbl-wrap"><table id="fill-table"></table></div>
-    </div>
-  </section>
-
-  <!-- 回测账户 -->
-  <section id="tab-account" class="tab">
-    <div class="card-h page-h">
-      <div class="seg" id="acct-seg"></div>
-      <span class="hint">5万本金，2018-01-02 起按 F版规则逐日跑到今天；每天收盘后自动往前推进一天。</span>
-    </div>
-    <div class="card">
-      <h2>账户对照</h2>
-      <p class="hint">"二次买"账户与原账户唯一区别：同一次进入观察池后，允许第2次主信号买入（10-19 起并排跑，用于观察是否值得改规则）。实线 = F版原规则，虚线 = 二次买。</p>
-      <div class="tbl-wrap"><table id="acct-compare"></table></div>
-    </div>
-    <div class="tiles" id="acct-tiles"></div>
-    <div class="card">
-      <h2>当前持仓</h2>
-      <div id="holdings"></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>资金曲线</h2><div class="legend" id="eq-legend"></div></div>
-      <div class="chart" id="eq-chart"></div>
-      <h3 class="mini">回撤</h3>
-      <div class="chart short" id="dd-chart"></div>
-    </div>
-    <div class="card">
-      <h2>逐年表现</h2>
-      <div class="tbl-wrap"><table id="year-table"></table></div>
-    </div>
-    <div class="card">
-      <div class="card-h">
-        <h2>交易记录</h2>
-        <div class="seg" id="trade-filter"><button data-f="all" class="on">全部</button><button data-f="主信号">主信号</button><button data-f="补位">补位</button></div>
-      </div>
-      <div class="tbl-wrap tall"><table id="trade-table"></table></div>
-      <p class="hint"><a href="#" id="dl-trades">下载全部交易（CSV）</a></p>
     </div>
   </section>
 

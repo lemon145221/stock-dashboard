@@ -114,7 +114,19 @@ def live_account(data: Path, latest=None):
     """实盘账户（live/ 下的真实成交记录）。出错不影响看板其他部分。"""
     try:
         latest = latest or json.load(open(data / "latest.json", encoding="utf-8"))
-        return live.compute(ROOT, data, latest)
+        result = live.compute(ROOT, data, latest)
+        if result:
+            cfg = json.load(open(ROOT / "live/config.json", encoding="utf-8"))
+            result["capital_as_of"] = cfg.get("capital_as_of", cfg.get("start_date"))
+            result["holdings_confirmed"] = cfg.get("holdings_confirmed", True)
+            if not result["holdings_confirmed"]:
+                for key in ("cash", "mv", "eq", "total_ret", "day_pnl", "pnl_closed", "win"):
+                    result[key] = None
+                result["eq_hist"] = []
+                result["plan"] = []
+                result["signals"] = []
+                result["warnings"] = ["持仓与可用现金尚未录入，个人总资产、盈亏及操作计划暂不计算。"] + result.get("warnings", [])
+        return result
     except Exception:  # noqa: BLE001
         print("实盘账户计算失败\n" + traceback.format_exc())
         return dict(error=traceback.format_exc()[-1500:])
@@ -126,19 +138,30 @@ def build_site(data: Path, site: Path):
         shutil.rmtree(site)
     shutil.copytree(ROOT / "site", site)
     d = site / "data"; d.mkdir(exist_ok=True)
-    S = load_state(data)
-    shutil.copy(data / "latest.json", d / "latest.json")
+    source_latest = json.load(open(data / "latest.json", encoding="utf-8"))
+    account_names = tuple(source_latest.get("accounts", {})) + ("回测账户", "回测成交", "实盘·", "二次买")
+
+    def public_alerts(alerts):
+        return [a for a in alerts if not any(name in (a.get("title", "") + a.get("detail", "")) for name in account_names)]
+
+    public_latest = {k: v for k, v in source_latest.items() if k != "accounts"}
+    public_latest["alerts"] = public_alerts(source_latest.get("alerts", []))
+    public_latest["pool"] = [{**p, "status": p.get("status", "").split("· 二次买")[0].strip()}
+                             for p in source_latest.get("pool", [])]
+    public_latest["signals"] = [s for s in source_latest.get("signals", [])
+                                if s.get("kind") != "主信号" or s.get("nth", 1) <= 1]
+    jdump(public_latest, d / "latest.json")
     rows = list(csv.DictReader(open(data / "history/market.csv", encoding="utf-8")))
     jdump(dict(cols=["date", "ldn", "breadth", "eff_ma3", "n_traded"],
                rows=[[r["date"], int(r["ldn"]), float(r["breadth"]), float(r["eff_ma3"]) if r["eff_ma3"] else None,
                       int(r["n_traded"])] for r in rows]), d / "market.json")
-    jdump(sitedata.make_accounts(S), d / "accounts.json")
     L = live_account(data)
     jdump(L or {}, d / "live.json")
     runs = []
     p = data / "history/runs.jsonl"
     if p.exists():
         runs = [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()][-60:]
+    runs = [{**r, "alerts": public_alerts(r.get("alerts", []))} for r in runs]
     jdump(runs[::-1], d / "runs.json")
     snaps = sorted((data / "snapshots").glob("*.csv.gz"))
     if snaps:
