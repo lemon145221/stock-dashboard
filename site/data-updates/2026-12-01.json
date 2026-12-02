@@ -1,0 +1,12 @@
+{
+  "market_date": "2026-12-01",
+  "previous_market_date": "2026-11-30",
+  "data_commit": "012f8310b363db0d896a3bfbbc11987ae1fb6429",
+  "method": "Archived post-close Sina quotes checked against dated unadjusted historical daily bars",
+  "main_board_valid_rows": 3191,
+  "historical_ohlc_checks": 2481,
+  "historical_ohlc_mismatches": 0,
+  "fresh_tencent_samples_matched": 5,
+  "estimated_float_market_cap": "Previous-day floating share count multiplied by historical close",
+  "preserved_previous_data": true
+}
