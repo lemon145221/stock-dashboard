@@ -7,7 +7,7 @@
 <meta name="description" content="全A股逐股扫描、盘前候选和走势估计、板块观察、午盘与收盘核验、技术指标学习记录">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="research.css?v=technical-plans-20261202">
+<link rel="stylesheet" href="research.css?v=b12-b21-20261203">
 </head>
 <body>
 <header class="top">
@@ -24,6 +24,14 @@
       <button class="ghost wide" id="update-btn" title="让 GitHub 现在就抓今天的收盘数据并更新网页">↻ 收盘行情</button>
       <button class="ghost" id="theme-btn" title="切换深浅色">◐</button>
     </div>
+  </div>
+  <div class="wrap rt-tools" aria-label="只读实时行情">
+    <button class="ghost" id="rt-refresh">刷新实时价</button>
+    <label><input type="checkbox" id="rt-auto"> 10 秒自动刷新</label>
+    <span id="rt-status" class="r-small">实时参考默认关闭</span>
+    <span class="rt-reference" data-quote-role="index" data-quote-symbol="sh000001"><b>上证指数</b><span class="rt-frozen">静态收盘未提供</span><span class="rt-current"></span></span>
+    <span class="rt-reference" data-quote-role="index" data-quote-symbol="sz399001"><b>深证成指</b><span class="rt-frozen">静态收盘未提供</span><span class="rt-current"></span></span>
+    <span class="rt-reference" data-quote-role="index" data-quote-symbol="sz399006"><b>创业板指</b><span class="rt-frozen">静态收盘未提供</span><span class="rt-current"></span></span>
   </div>
   <nav class="wrap tabs" id="tabs">
     <button data-tab="research" class="on">我的研究</button>
@@ -134,8 +142,11 @@
   </section>
 </main>
 <footer class="wrap foot">数据来自公开行情接口，仅供研究记录，不构成投资建议。回测参数在同一段历史上选出，存在过拟合风险。</footer>
-<script src="ops.js?v=actual-records-20261202"></script>
-<script src="app.js?v=technical-plans-20261202"></script>
-<script src="research.js?v=fundamental-risk-20261202"></script>
+<script src="ops.js?v=b12-b21-20261203"></script>
+<script src="market-calendar.js?v=b12-b21-20261203"></script>
+<script src="realtime-quotes.js?v=b12-b21-20261203"></script>
+<script src="research-cards.js?v=b12-b21-20261203"></script>
+<script src="app.js?v=b12-b21-20261203"></script>
+<script src="research.js?v=b12-b21-20261203"></script>
 </body>
 </html>

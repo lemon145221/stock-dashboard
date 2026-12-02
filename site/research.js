@@ -21,37 +21,58 @@
     const pools=[...(state.data.trading_plan?.plan?.candidates || []),...(state.data.draft?.forecast?.picks || []),...(state.data.intraday?.rows || []),...state.data.days.flatMap(x=>x.premarket.forecast?.picks || [])];
     return pools.find(x=>x.symbol===symbol)?.name || symbol;
   };
-  const stock = p => `${state.data.charts[p.symbol]?`<button class="r-stock" data-stock="${esc(p.symbol)}">${esc(p.name)}</button>`:esc(p.name)}<span class="r-symbol">${esc(p.symbol)}</span>`;
+  const stock = (p,role="") => `${state.data.charts[p.symbol]?`<button class="r-stock" data-stock="${esc(p.symbol)}">${esc(p.name)}</button>`:esc(p.name)}<span class="r-symbol">${esc(p.symbol)}</span>${role ? liveReference(p,role) : ""}`;
 
+  function liveReference(p,role) {
+    return `<span class="rt-reference" data-quote-role="${esc(role)}" data-quote-symbol="${esc(p.symbol)}"><span class="rt-frozen">已冻结审计快照 ${n(p.quote_price)} · ${esc(clock(p.quote_at))}</span><span class="rt-current">实时参考未启用</span></span>`;
+  }
+  function decisionCards() {
+    try { return window.ResearchDecisionCards?.render(state.data) || note("待完成双模型终审冻结"); }
+    catch(e) { return note("独立决策卡暂不可用；其余研究栏目正常保留。", "warn"); }
+  }
+  function suspensions(W) {
+    const paused=new Map();
+    for(const e of [...(W?.risk_events||[])].sort((a,b)=>a.effective_at.localeCompare(b.effective_at))) {
+      if(e.plan_hash&&e.plan_hash!==W.plan_hash||Date.parse(e.effective_at)>Date.now())continue;
+      if(e.action==="suspend")paused.set(e.symbol,e);else if(e.action==="resume")paused.delete(e.symbol);
+    }
+    return paused;
+  }
+  function riskEvidence(W) {
+    const checked=Object.entries(W.risk_checks||{}).filter(([,r])=>r.status==="blocked");
+    return `<details class="r-learning" open><summary>财报与公告核验 · 优先项前置条件</summary><p>${esc(W.risk_policy||"财报与当日公告未完成核验的股票仅观察，不自动列为优先项。")}</p>${checked.map(([symbol,r])=>{const f=r.facts||{};return `<p><b>${esc(stockName(symbol))} · ${esc(symbol)}</b>：${esc(r.reason)}。${f.attributable_net_profit_ytd_yuan!=null?`截至 ${esc(r.report_period)}，归母净利润 ${n(f.attributable_net_profit_ytd_yuan/10000)} 万元，扣非净利润 ${n(f.adjusted_net_profit_ytd_yuan/10000)} 万元，经营现金流 ${n(f.operating_cash_flow_ytd_yuan/10000)} 万元。`:""}${f.new_litigation_cases?`新增诉讼仲裁 ${f.new_litigation_cases} 件，涉案 ${n(f.new_litigation_amount_yuan/10000)} 万元；${esc(f.litigation_profit_impact)}，${esc(f.litigation_party_roles)}。`:""}<br>${(r.sources||[]).filter(x=>/^https:\/\//.test(x.url)).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join(" · ")}</p>`;}).join("")}<p>此次核验只覆盖上述公司，不能据此声称全市场财报均已接通。记录旧计划与暂停时间用于复盘。</p></details>`;
+  }
   function timeline() {
     const d=current(), phase=(r)=>r?.status==="scored"?"已评分":r?.status==="no_candidates"?"无可评分候选":r?.status==="no_forecast"?"缺少盘前记录":r?.status==="awaiting_quotes"?"等待行情补齐":r?.status==="not_received"?"未收到结果":"等待执行";
     return `<div class="r-timeline"><div><span>09:00 · 盘前</span><b>${d.premarket.record?"已冻结 "+(d.premarket.forecast?.picks.length||0)+" 只":"未发布"}</b></div><div><span>11:40 · 午盘</span><b>${phase(d.noon)}</b></div><div><span>15:20 · 收盘</span><b>${phase(d.close)}</b></div><div><span>20:30 · 学习复盘</span><b>保留原预测，验证改动</b></div></div>`;
   }
   function shell() {
     const D=state.data, C=D.coverage, f=current().premarket.forecast, P=D.trading_plan?.plan?.trade_date===state.day?D.trading_plan.plan:null;
-    const suspended=new Set((D.trading_plan?.risk_events||[]).filter(e=>e.action==="suspend").map(e=>e.symbol));
-    const activePriority=(P?.candidates||[]).filter(r=>r.group==="priority"&&!suspended.has(r.symbol)).length;
-    root.innerHTML=`<div class="r-hero"><div class="r-hero-head"><div><div class="r-kicker">我的研究 / 全 A 股</div><h2>今日买卖计划与复盘</h2><p>先看触发条件、买入区间与退出参考，再核对真实成交。</p></div><button class="r-btn primary" data-action="refresh">↻ 刷新计划与复盘</button></div><div class="r-stats"><div class="r-stat"><span>全市场逐股扫描</span><b>${n(C.audited,0)}</b><span>上海、深圳、北交所</span></div><div class="r-stat"><span>计划制定时的现金</span><b>${P?n(P.budget.available_cash,0):"—"}</b><span>真实余额见“我的账户”</span></div><div class="r-stat"><span>技术条件计划</span><b>${P?.candidates.length||0}<small style="font-size:13px"> 只</small></b><span>当前可执行优先 ${activePriority} 只 · 未确认成交</span></div><div class="r-stat"><span>最近已完成日线</span><b style="font-size:20px">${esc(C.technical_date||"待补齐")}</b><span>网页同步 ${esc(clock(D.generated_at))}</span></div></div></div>
+    const suspended=suspensions(D.trading_plan);
+    const activePriority=(P?.candidates||[]).filter(r=>r.group==="priority"&&!suspended.has(r.symbol)&&D.trading_plan.risk_checks?.[r.symbol]?.status==="pass").length;
+    root.innerHTML=`<div class="r-hero"><div class="r-hero-head"><div><div class="r-kicker">我的研究 / 全 A 股</div><h2>今日买卖计划与复盘</h2><p>先看触发条件、买入区间与退出参考，再核对真实成交。</p></div><button class="r-btn primary" data-action="refresh">↻ 刷新计划与复盘</button></div><div class="r-stats"><div class="r-stat"><span>全市场逐股扫描</span><b>${n(C.audited,0)}</b><span>上海、深圳、北交所</span></div><div class="r-stat"><span>计划制定时的现金</span><b>${P?n(P.budget.available_cash,0):"—"}</b><span>真实余额见“我的账户”</span></div><div class="r-stat"><span>技术条件计划</span><b>${P?.candidates.length||0}<small style="font-size:13px"> 只</small></b><span>当前可执行优先 ${activePriority} 只 · 未确认成交</span></div><div class="r-stat"><span>最近已完成日线</span><b style="font-size:20px">${esc(D.research_data_freshness?.completed_daily_date||C.technical_date||"待补齐")}</b><span>原冻结审核日线 ${esc(C.technical_date||"待补齐")} · 网页同步 ${esc(clock(D.generated_at))}</span></div></div></div>
     <div class="r-toolbar"><label>查看日期 <select id="r-day">${D.days.slice().reverse().map(x=>`<option ${x.day===state.day?"selected":""}>${esc(x.day)}</option>`).join("")}</select></label><span class="r-muted">${esc(D.strategy_version)} · 北京时间</span></div>${timeline()}
-    <nav class="r-nav" aria-label="个人研究栏目">${[["plans","今日买卖计划"],["picks","原盘前记录"],["sectors","板块观察"],["noon","午盘复盘"],["close","收盘复盘"],["universe","全A扫描"],["learning","学习记录"],["help","使用说明"]].map(([id,t])=>`<button data-page="${id}" class="${state.page===id?"on":""}">${t}</button>`).join("")}</nav><div id="r-content"></div><p class="r-small">${esc(D.schedule.execution)} 研究模型为历史统计基线，缺失的财报、资金和风险证据会保留在逐股判定中。</p>`;
+    <nav class="r-nav" aria-label="个人研究栏目">${[["plans","今日买卖计划"],["cards","双模型决策与复盘"],["picks","原盘前记录"],["sectors","板块观察"],["noon","午盘复盘"],["close","收盘复盘"],["universe","全A扫描"],["learning","学习记录"],["help","使用说明"]].map(([id,t])=>`<button data-page="${id}" class="${state.page===id?"on":""}">${t}</button>`).join("")}</nav><div id="r-content"></div><p class="r-small">${esc(D.schedule.execution)} 研究模型为历史统计基线，缺失的财报、资金和风险证据会保留在逐股判定中。</p>`;
     const content=root.querySelector("#r-content");
-    if(state.page==="plans")content.innerHTML=plansPanel();
+    if(state.page==="plans")content.innerHTML=plansPanel()+decisionCards();
+    else if(state.page==="cards")content.innerHTML=decisionCards();
     else if(state.page==="picks")content.innerHTML=picksPanel();
     else if(state.page==="sectors")content.innerHTML=sectorPanel();
     else if(state.page==="noon"||state.page==="close")content.innerHTML=reviewPanel(state.page);
     else if(state.page==="learning")content.innerHTML=learningPanel();
     else if(state.page==="help")content.innerHTML=helpPanel();
     else if(state.page==="universe") {content.innerHTML=universePanel(); if(state.universe) universeTable();else loadUniverse();}
+    window.StockRealtime?.render();
   }
   function plansPanel() {
     const wrap=state.data.trading_plan,P=wrap?.plan;
     if(!P||P.trade_date!==state.day)return `<div class="card"><h2>今日技术交易计划</h2>${empty("该日期尚无技术交易计划。正式盘前记录与历史草稿可在旁边栏目查看。")}</div>`;
-    const events=wrap.risk_events||[],paused=new Map(events.filter(e=>e.action==="suspend").map(e=>[e.symbol,e]));
-    const rows=P.candidates.map(r=>paused.has(r.symbol)?{...r,group:"suspended",planned_shares:0,risk_reason:paused.get(r.symbol).reason}:r),primary=rows.filter(r=>r.group==="priority");
+    const paused=suspensions(wrap);
+    const rows=P.candidates.map(r=>paused.has(r.symbol)?{...r,group:"suspended",planned_shares:0,risk_reason:paused.get(r.symbol).reason}:wrap.risk_checks?.[r.symbol]?.status!=="pass"?{...r,group:wrap.risk_checks?.[r.symbol]?.status==="blocked"?"risk_blocked":"risk_pending",planned_shares:0,risk_reason:wrap.risk_checks?.[r.symbol]?.reason||"风险尚未核验"}:r),primary=rows.filter(r=>r.group==="priority");
     const B={...P.budget,priority_count:primary.length,maximum_priority_cash:primary.reduce((a,r)=>a+r.maximum_cash_if_selected,0),cash_after_priority_scenarios:P.budget.available_cash-primary.reduce((a,r)=>a+r.maximum_cash_if_selected,0)};
     const expired=Date.now()>Date.parse(rows[0]?.entry_expires_at||P.created_at);
     if(!state.symbol&&primary[0])state.symbol=primary[0].symbol;
-    return `<div class="card"><div class="r-toolbar"><h2>${esc(P.trade_date)} · ${P.phase==="premarket"?"盘前":"盘中新增"}技术交易计划</h2><span class="r-tag ${expired?"excluded":"pending"}">${expired?"新买入时段已结束":"条件计划 · 未确认成交"}</span></div><p class="r-small">生成于 ${esc(clock(P.created_at))}；行情取得于 ${esc(clock(P.snapshot_at))}。全A股扫描 ${P.universe_count} 只，执行候选仅限你已开通的沪深主板。原正式盘前名单 ${current().premarket.forecast?.picks.length||0} 只保持原记录。</p>${note("这是你选择的独立技术计划，完整Growdu财报、资金及风险核验仍未完成。计划、行情触价和真实成交分别记录；账户目前的现金与持仓不会因这些计划自动改变。","warn")}${rows.some(r=>r.group==="suspended")?note("两项原优先计划已暂停：补核公司已披露的基本面风险。旧价格仅保留用于复盘，不再作为当前执行建议；其他未核验备选不自动递补。","warn"):""}${expired?note("这些价格仅保留用于复盘，已过当日新买入有效时段。","warn"):note(P.entry_rule)}<div class="r-plan-priority">${primary.map(r=>`<article class="r-plan-card"><div class="r-toolbar"><div><span class="r-tag pending">优先计划 ${r.rank} · 未成交</span><h3>${esc(r.name)} <small class="r-muted">${esc(r.symbol)}</small></h3></div><span class="r-muted">原规则：${esc(statusName[r.growdu_status]||r.growdu_status)}</span></div><div class="r-entry">条件买入区间 <b>${n(r.buy_low)}–${n(r.buy_high)} 元</b></div><p class="r-small">生成后上破 ${n(r.buy_low)} 才考虑；超过 ${n(r.buy_high)} 不追价。</p><div class="r-price-grid"><div><span>止损参考</span><b>${n(r.stop_loss)}</b></div><div><span>第一止盈参考</span><b>${n(r.take_profit_1)}</b></div><div><span>第二止盈参考</span><b>${n(r.take_profit_2)}</b></div><div><span>条件计划股数</span><b>${r.planned_shares} 股</b></div></div><p class="r-small">按区间上沿并预留费用：最多 ${n(r.maximum_cash_if_selected)} 元。<br>有效：${esc(clock(r.valid_from))} 至 ${esc(clock(r.entry_expires_at))}。<br>今日买入最早 ${esc(r.earliest_sell_date)} 可卖出。<br>技术依据：${esc(r.rationale)}</p><p class="r-small">当时参考价 ${n(r.quote_price)} 元 · ${esc(clock(r.quote_at))} · ${esc(r.quote_crosscheck)}</p></article>`).join("")}</div>${!primary.length?empty("当前没有可执行优先项：风险核验、持仓或资金条件未满足。"):""}<div class="r-note">${rows.length}只条件计划中，优先项最多同时 ${B.maximum_positions} 只；其余为备选，不能叠加当成全部买入。若优先项均按最高参考价成交，预计占用不超过 ${n(B.maximum_priority_cash)} 元（含每项${B.fee_reserve_per_order}元费用预留），余款至少 ${n(B.cash_after_priority_scenarios)} 元。</div>${table(["分组","股票","条件买入区间","止损参考","止盈参考1 / 2","本轮计划股数"],rows.map(r=>`<tr><td><span class="r-tag ${r.group==="priority"?"pending":""}">${r.group==="suspended"?"已暂停":r.group==="priority"?"优先":"备选"}</span></td><td>${stock(r)}</td><td>${r.group==="suspended"?"已暂停（原价仅供复盘）":n(r.buy_low)+"–"+n(r.buy_high)}</td><td>${n(r.stop_loss)}</td><td>${n(r.take_profit_1)} / ${n(r.take_profit_2)}</td><td>${r.planned_shares?`${r.planned_shares} 股`:"未安排"}</td></tr>`).join(""))}<p class="r-small">${esc(P.exit_rule)}</p><details class="r-learning"><summary>查看方法、风险缺口与核验值</summary><p>${esc(P.parameter_note)}</p><p>所有候选仍有待核实事项：完整财报、板块资金、监管调查、解禁及公告风险。止盈价是按风险倍数推导的退出参考，尚未验证收益。</p><p>计划 SHA256：<code style="overflow-wrap:anywhere">${esc(wrap.plan_hash)}</code></p></details></div>${chartPanel()}`;
+    return `<div class="card"><div class="r-toolbar"><h2>${esc(P.trade_date)} · ${P.phase==="premarket"?"盘前":"盘中新增"}技术交易计划</h2><span class="r-tag ${expired?"excluded":"pending"}">${expired?"新买入时段已结束":"条件计划 · 未确认成交"}</span></div><p class="r-small">生成于 ${esc(clock(P.created_at))}；行情取得于 ${esc(clock(P.snapshot_at))}。全A股扫描 ${P.universe_count} 只，执行候选仅限你已开通的沪深主板。原正式盘前名单 ${current().premarket.forecast?.picks.length||0} 只保持原记录。</p>${note("这是你选择的独立技术计划，完整Growdu财报、资金及风险核验仍未完成。计划、行情触价和真实成交分别记录；账户目前的现金与持仓不会因这些计划自动改变。","warn")}${rows.some(r=>r.group==="suspended")?note("原优先计划已暂停：已核实公司披露的亏损及相关风险。旧价格仅保留用于复盘，不再作为当前执行建议；其他未核验备选不自动递补。","warn"):""}${riskEvidence(wrap)}${expired?note("这些价格仅保留用于复盘，已过当日新买入有效时段。","warn"):note(P.entry_rule)}<div class="r-plan-priority">${primary.map(r=>`<article class="r-plan-card"><div class="r-toolbar"><div><span class="r-tag pending">优先计划 ${r.rank} · 未成交</span><h3>${esc(r.name)} <small class="r-muted">${esc(r.symbol)}</small></h3></div><span class="r-muted">原规则：${esc(statusName[r.growdu_status]||r.growdu_status)}</span></div><div class="r-entry">条件买入区间 <b>${n(r.buy_low)}–${n(r.buy_high)} 元</b></div><p class="r-small">生成后上破 ${n(r.buy_low)} 才考虑；超过 ${n(r.buy_high)} 不追价。</p><div class="r-price-grid"><div><span>止损参考</span><b>${n(r.stop_loss)}</b></div><div><span>第一止盈参考</span><b>${n(r.take_profit_1)}</b></div><div><span>第二止盈参考</span><b>${n(r.take_profit_2)}</b></div><div><span>条件计划股数</span><b>${r.planned_shares} 股</b></div></div><p class="r-small">按区间上沿并预留费用：最多 ${n(r.maximum_cash_if_selected)} 元。<br>有效：${esc(clock(r.valid_from))} 至 ${esc(clock(r.entry_expires_at))}。<br>今日买入最早 ${esc(r.earliest_sell_date)} 可卖出。<br>技术依据：${esc(r.rationale)}</p><p class="r-small">当时参考价 ${n(r.quote_price)} 元 · ${esc(clock(r.quote_at))} · ${esc(r.quote_crosscheck)}</p>${liveReference(r,"technical-plan")}</article>`).join("")}</div>${!primary.length?empty("当前没有可执行优先项：风险核验、持仓或资金条件未满足。"):""}<div class="r-note">${rows.length}只条件计划中，优先项最多同时 ${B.maximum_positions} 只；其余为备选，不能叠加当成全部买入。若优先项均按最高参考价成交，预计占用不超过 ${n(B.maximum_priority_cash)} 元（含每项${B.fee_reserve_per_order}元费用预留），余款至少 ${n(B.cash_after_priority_scenarios)} 元。</div>${table(["分组","股票","条件买入区间","止损参考","止盈参考1 / 2","本轮计划股数"],rows.map(r=>`<tr><td><span class="r-tag ${r.group==="priority"?"pending":""}">${r.group==="suspended"?"已暂停":r.group==="priority"?"优先":r.group==="risk_pending"?"待核实观察":r.group==="risk_blocked"?"风险排除":"备选"}</span></td><td>${stock(r,"technical-plan")}</td><td>${r.group==="suspended"?"已暂停（原价仅供复盘）":r.group.startsWith("risk_")?"仅观察，待风险核验":n(r.buy_low)+"–"+n(r.buy_high)}</td><td>${n(r.stop_loss)}</td><td>${n(r.take_profit_1)} / ${n(r.take_profit_2)}</td><td>${r.planned_shares?`${r.planned_shares} 股`:"未安排"}</td></tr>`).join(""))}<p class="r-small">${esc(P.exit_rule)}</p><details class="r-learning"><summary>查看方法、风险缺口与核验值</summary><p>${esc(P.parameter_note)}</p><p>所有候选仍有待核实事项：完整财报、板块资金、监管调查、解禁及公告风险。止盈价是按风险倍数推导的退出参考，尚未验证收益。</p><p>计划 SHA256：<code style="overflow-wrap:anywhere">${esc(wrap.plan_hash)}</code></p></details></div>${chartPanel()}`;
   }
   function technicalReviewPanel(phase) {
     const W=state.data.trading_plan,P=W?.plan;
@@ -60,7 +81,7 @@
     let html=`<div class="card"><h2>技术交易计划 · ${phase==="noon"?"午盘":"收盘"}触价核验</h2>`;
     if(!R)return html+empty("等待对应时点核验。此处核对价格触区间，不确认你的实际成交。")+"</div>";
     html+=note(R.summary||"已取得行情观察记录",R.status==="plan_created_after_boundary"?"warn":"");
-    if(R.rows?.length)html+=table(["股票","行情观察","观察价","观察时点","成交记录"],R.rows.map(r=>`<tr><td>${esc(r.name)}<span class="r-symbol">${esc(r.symbol)}</span></td><td>${r.status==="price_zone_touched"?"触及买入区间":r.status==="not_touched"?"未触及":"数据待补"}</td><td>${n(r.observed_price)}</td><td>${esc(clock(r.observed_at))}</td><td>未确认成交</td></tr>`).join(""));
+    if(R.rows?.length)html+=table(["股票","行情观察","观察价","观察时点","成交记录"],R.rows.map(r=>`<tr><td>${esc(r.name)}<span class="r-symbol">${esc(r.symbol)}</span></td><td>${r.status==="price_zone_touched"?"触及买入区间":r.status==="not_touched"?"未触及":r.status==="suspended"?"已暂停 · "+clock(r.suspended_at)+(r.price_zone_touched_before_suspension?"（暂停前曾触区间）":"（暂停前未触区间）"):"数据待补"}</td><td>${n(r.observed_price)}</td><td>${esc(clock(r.observed_at))}</td><td>未确认成交</td></tr>`).join(""));
     return html+"</div>";
   }
   function picksPanel() {
@@ -164,7 +185,7 @@
   async function refresh(force=false) {
     if(busy||(!force&&Date.now()-lastChecked<60000))return;
     busy=true;lastChecked=Date.now();
-    try{const d=await get("research-data/research.json");if(d.schema_version!==1)throw new Error("研究数据版本不支持");const changed=!state.data||state.data.generated_at!==d.generated_at;const wasToday=state.day===state.data?.today;state.data=d;if(!state.day||wasToday)state.day=d.today;if(changed||force){state.universe=null;shell();}}
+    try{const d=await get("research-data/research.json");if(d.schema_version!==1)throw new Error("研究数据版本不支持");const changed=!state.data||state.data.generated_at!==d.generated_at;const wasToday=state.day===state.data?.today;state.data=d;window.StockRealtime?.configureResearch(d);if(!state.day||wasToday)state.day=d.today;if(changed||force){state.universe=null;shell();}}
     catch(e){if(!state.data)root.innerHTML=empty("研究结果暂时无法加载。"+e.message);else if(force)alert("刷新失败，保留上次研究结果："+e.message);}
     finally{busy=false;}
   }
