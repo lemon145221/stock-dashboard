@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>股票数据看板</title>
-<meta name="description" content="沪深主板 20日涨幅排名、市场宽度、跌停家数、F版策略观察池与回测账户，每个交易日收盘后自动更新">
+<title>我的 A 股研究台 · 候选与复盘</title>
+<meta name="description" content="全A股逐股扫描、盘前候选和走势估计、板块观察、午盘与收盘核验、技术指标学习记录">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="research.css">
 </head>
 <body>
 <header class="top">
@@ -14,7 +15,7 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <h1>股票数据看板</h1>
+        <h1>我的 A 股研究台</h1>
         <div class="sub" id="asof">加载中…</div>
       </div>
     </div>
@@ -25,7 +26,8 @@
     </div>
   </div>
   <nav class="wrap tabs" id="tabs">
-    <button data-tab="today" class="on">今日</button>
+    <button data-tab="research" class="on">我的研究</button>
+    <button data-tab="today">主板行情</button>
     <button data-tab="live">实盘</button>
     <button data-tab="signal">F版信号</button>
     <button data-tab="account">回测账户</button>
@@ -36,8 +38,9 @@
 </header>
 
 <main class="wrap">
+  <section id="tab-research" class="tab on"><div id="research-root"><div class="card">正在读取个人研究结果…</div></div></section>
   <!-- 今日 -->
-  <section id="tab-today" class="tab on">
+  <section id="tab-today" class="tab">
     <div id="alerts"></div>
     <div id="live-brief"></div>
     <div class="tiles" id="market-tiles"></div>
@@ -170,5 +173,6 @@
 <footer class="wrap foot">数据来自公开行情接口，仅供研究记录，不构成投资建议。回测参数在同一段历史上选出，存在过拟合风险。</footer>
 <script src="ops.js"></script>
 <script src="app.js"></script>
+<script src="research.js"></script>
 </body>
 </html>

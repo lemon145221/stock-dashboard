@@ -371,8 +371,8 @@
   window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if ($(`#tabs button[data-tab="${t}"]`)) showTab(t); });
   getJSON("data/latest.json").then((L) => {
     D.latest = L; renderToday(L);
-    const t = (location.hash || "#today").slice(1);
-    showTab($(`#tabs button[data-tab="${t}"]`) ? t : "today");
+    const t = (location.hash || "#research").slice(1);
+    showTab($(`#tabs button[data-tab="${t}"]`) ? t : "research");
     getJSON("data/live.json").catch(() => null).then((R) => {
       D.live = R && Object.keys(R).length ? R : null;
       renderLiveBrief(D.live);
