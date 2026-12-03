@@ -1,7 +1,7 @@
 /* Read-only Tencent display. Quotes live only in this closure; no ledger/data writes. */
 ((global) => {
   "use strict";
-  const ROLES = ["index", "holding", "decision", "technical-plan"], MAX_SYMBOLS = 30, STALE_MS = 420000;
+  const ROLES = ["index", "holding", "decision", "technical-plan"], MAX_SYMBOLS = 50, STALE_MS = 420000;
   function normalizeSymbol(value) {
     const s=String(value || "").trim();
     let m=/^(sh|sz)(\d{6})$/i.exec(s);
