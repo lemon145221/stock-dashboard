@@ -2,7 +2,7 @@
 
 - **版本：** F版（2026-10-16 定稿；与 `H:\AIspace\首次到达Top2_回撤买法\code\final_F.py` 一致）
 - **回测：** 2018-01-02 ~ 2026-10-16，5万本金
-- **运行中：** 看板每个交易日收盘后按本规则自动推进 → https://xixi231225.github.io/stock-dashboard/
+- **运行中：** 看板每个交易日收盘后按本规则自动推进 → https://lemon145221.github.io/stock-dashboard/
 
 ---
 

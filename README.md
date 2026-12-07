@@ -1,6 +1,6 @@
 # 股票数据看板（每日自动更新）
 
-**网页：https://xixi231225.github.io/stock-dashboard/** · 当前进度见 [STATE.md](STATE.md) · 策略规则见 [F版策略.md](F版策略.md)
+**网页：https://lemon145221.github.io/stock-dashboard/** · 当前进度见 [STATE.md](STATE.md) · 策略规则见 [F版策略.md](F版策略.md)
 
 每个交易日收盘后，GitHub Actions 自动抓取沪深主板行情 → 计算指标 → 按 F版规则推进回测账户 → 更新网页（GitHub Pages）。有数据异常或策略信号时发邮件提醒。**电脑不用开机。**
 

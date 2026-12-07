@@ -1,8 +1,8 @@
 # 股票数据看板 · 项目状态（STATE）
 
 - **更新日期：** 2026-10-19（北京时间 20:45）
-- **网页：** https://xixi231225.github.io/stock-dashboard/
-- **仓库：** https://github.com/XIXI231225/stock-dashboard （Public，默认分支 `main`）
+- **网页：** https://lemon145221.github.io/stock-dashboard/
+- **仓库：** https://github.com/lemon145221/stock-dashboard （Public，默认分支 `main`）
 - **相关仓库：** https://github.com/XIXI231225/ma3-cloud-report （旧 MA3 邮件日报，Private）
 
 > 接手原则：先读本文件和 README，再看仓库代码与 Actions 记录；本文件与代码不一致时以代码和最新运行记录为准。**未经用户同意不改 F版策略口径**。
