@@ -5,7 +5,6 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pct = (x, d = 1, sign = false) => (x == null ? "—" : (sign && x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%");
   const num = (x, d = 2) => (x == null ? "—" : Number(x).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d }));
-  const yuan = (x) => (x == null ? "—" : Math.round(x).toLocaleString("zh-CN"));
   const cls = (x) => (x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : "");
   const stock = (name, code, role="", close=null, at="") => `${esc(name)}<span class="code">${esc(code)}</span>${role ? `<span class="rt-reference" data-quote-role="${esc(role)}" data-quote-symbol="${esc(code)}"><span class="rt-frozen">已冻结审计快照 ${num(close)} · ${esc(at)}</span><span class="rt-current">实时参考未启用</span></span>` : ""}`;
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -68,43 +67,6 @@
   $$("#top-n button").forEach((b) => (b.onclick = () => {
     $$("#top-n button").forEach((x) => x.classList.toggle("on", x === b)); renderTop(D.latest, +b.dataset.n);
   }));
-
-  // ---------- 实盘
-  function renderLiveBrief(R) {
-    const el = $("#live-brief");
-    if (!R || !R.plan) { el.innerHTML = ""; return; }
-    el.innerHTML = `<div class="card live-brief"><div class="card-h"><h2>${esc(R.name)} · 账户资金 ${yuan(R.capital)} 元</h2><a href="#live" class="hint">我的账户 →</a></div></div>`;
-  }
-  function renderLive(R) {
-    setTimeout(() => window.StockRealtime?.render(), 0);
-    if (!R || !R.plan) {
-      $("#live-plan").innerHTML = `<div class="empty">${R && R.error ? "实盘账户计算出错：" + esc(R.error) : "还没有实盘记录"}</div>`; return;
-    }
-    $("#live-warn").innerHTML = (R.warnings || []).length ? `<div class="alert yellow"><span class="ic">•</span><div>${R.warnings.map((w) => `<div class="dt">${esc(w)}</div>`).join("")}</div></div>` : "";
-    $("#live-tiles").innerHTML = [
-      ["账户资金", R.capital != null ? yuan(R.capital) + " 元" : "未设置", `由你提供 · 设置日期 ${esc(R.capital_as_of || R.start)}`],
-      ["可用现金", R.cash != null ? yuan(R.cash) + " 元" : "未录入", "依据个人现金与成交记录核算"],
-      ["持仓记录", R.holdings_confirmed === false ? "未完整录入" : `${R.holdings.length} 只`, "仅显示你的已录入持仓"],
-      ["个人盈亏", R.total_ret != null ? pct(R.total_ret, 2, true) : "待核算", "补齐个人记录后计算"],
-    ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    $("#live-plan").innerHTML = `<div class="empty">已录入持仓 ${R.holdings.length} 只，已记录资金与成交 ${R.flows.length} 笔。此页只显示真实记录；技术交易计划在“我的研究”中单独查看。</div>`;
-    $("#live-hold").innerHTML = R.holdings.length ? R.holdings.map((h) => `<div class="hold"><div class="h"><span>${stock(h.name,h.code,"holding",h.close,h.close_date)}</span><span class="${cls(h.pnl)}">${yuan(h.pnl)} 元（${pct(h.ret,2,true)}）</span></div><div class="kv"><div><span>实际持股</span>${h.shares} 股</div><div><span>持仓均价</span>${num(h.avg,3)}</div><div><span>参考收盘</span>${num(h.close)}<br>${esc(h.close_date||"")}</div><div><span>持仓市值</span>${yuan(h.mv)}</div><div><span>首次记录买入</span>${esc(h.entry)}</div><div><span>最后记录买入</span>${esc(h.last_buy)}</div></div></div>`).join("") : `<div class="empty">暂无已录入的个人持仓。</div>`;
-    $("#live-closed").innerHTML = R.closed.length ? `<thead><tr><th class="l">来源</th><th class="l">股票</th><th>买入日</th><th>买入价</th><th>卖出日</th><th>卖出价</th><th>笔数</th><th>累计买入</th><th>净盈亏</th><th>收益率</th><th class="l">备注</th></tr></thead><tbody>` +
-      R.closed.map((t) => `<tr><td class="l"><span class="pill ${t.src === "主信号" ? "main" : t.src === "补位" ? "fill" : ""}">${esc(t.src)}</span></td><td class="l">${stock(t.name, t.code)}</td><td>${t.entry}</td><td>${num(t.entry_px)}</td><td>${t.exit}</td><td>${num(t.exit_px)}</td><td>${t.lots}</td><td>${yuan(t.invested)}</td><td class="${cls(t.pnl)}">${yuan(t.pnl)}</td><td class="${cls(t.ret)}">${pct(t.ret, 2, true)}</td><td class="l">${esc(t.note)}</td></tr>`).join("") + "</tbody>"
-      : `<tbody><tr><td class="l empty">还没有平仓记录</td></tr></tbody>`;
-    $("#live-flows").innerHTML = `<thead><tr><th>日期</th><th class="l">操作</th><th class="l">股票</th><th>价格</th><th>股数</th><th>金额</th><th>费用</th><th class="l">来源</th><th class="l">备注</th></tr></thead><tbody>` +
-      R.flows.map((f) => `<tr><td>${f.date}</td><td class="l">${esc(f.op)}</td><td class="l">${f.code ? stock(f.name, f.code) : "—"}</td><td>${f.px != null && f.code ? num(f.px) : "—"}</td><td>${f.shares ?? "—"}</td><td class="${cls(f.amt)}">${yuan(f.amt)}</td><td>${num(f.fee)}${f.est_fee ? "*" : ""}</td><td class="l">${esc(f.src)}</td><td class="l">${esc(f.note)}</td></tr>`).join("") + "</tbody>";
-    drawLive();
-  }
-  function drawLive() {
-    const R = D.live;
-    if (!R || !R.eq_hist || R.eq_hist.length < 2) { $("#live-chart").innerHTML = `<div class="empty">${R && R.holdings_confirmed === false ? "持仓与现金尚未确认，个人资金曲线待核算。" : "满两个交易日后显示个人资金曲线。"}</div>`; $("#live-chart").style.height = "auto"; return; }
-    $("#live-chart").style.height = "";
-    const dates = R.eq_hist.map((x) => x[0]);
-    const series = [{ name: R.name, color: cssVar("--s1"), values: R.eq_hist.map((x) => x[1] / R.eq_hist[0][1] - 1), width: 2.2 }];
-    $("#live-legend").innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}（相对开始日）</span>`).join("");
-    svgChart("live-chart", { dates, zeroLine: true, fmt: (v, f) => (v * 100).toFixed(f ? 2 : 1) + "%", series });
-  }
 
   // ---------- 信号
   function renderSignal(L) {
@@ -224,7 +186,6 @@
   }
   function redrawCharts() {
     if ($("#tab-market").classList.contains("on") && D.market) drawMarket();
-    if ($("#tab-live").classList.contains("on") && D.live) drawLive();
   }
   let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(redrawCharts, 150); });
 
@@ -268,7 +229,6 @@
   function lazy(t) {
     if (!D.latest) return;
     if (t === "signal" && !loaded.signal) { renderSignal(D.latest); loaded.signal = 1; }
-    if (t === "live") { if (D.live !== undefined) { if (!loaded.live) { renderLive(D.live); loaded.live = 1; } else drawLive(); } }
     if (t === "market") { D.market ? drawMarket() : getJSON("data/market.json").then((x) => { D.market = x; drawMarket(); }); }
     if (t === "quality" && !loaded.quality) { getJSON("data/runs.json").then((x) => { renderRuns(x); loaded.quality = 1; }); }
   }
@@ -277,12 +237,7 @@
     D.latest = L; renderToday(L);
     const rawTab = (location.hash || "#research").slice(1), t = rawTab === "account" ? "live" : rawTab;
     showTab($(`#tabs button[data-tab="${t}"]`) ? t : "research");
-    getJSON("data/live.json").catch(() => null).then((R) => {
-      D.live = R && Object.keys(R).length ? R : null;
-      renderLiveBrief(D.live);
-      if (window.OPS) window.OPS.init(D);
-      if ($("#tab-live").classList.contains("on")) lazy("live");
-    });
+    window.OPS?.init();
   }).catch((e) => {
     $("#asof").textContent = "数据加载失败：" + e.message;
   });

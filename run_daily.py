@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from engine.core import State  # noqa: E402
-from engine import fetch, checks, sitedata, notify, live  # noqa: E402
+from engine import fetch, checks, sitedata, notify  # noqa: E402
 
 MARKET_COLS = ["date", "n_traded", "ldn", "breadth", "breadth_above", "breadth_valid", "eff", "eff_ma3", "top10"]
 
@@ -110,29 +110,31 @@ def strategy_alerts(S, rep, latest):
     return al
 
 
-def live_account(data: Path, latest=None):
-    """实盘账户（live/ 下的真实成交记录）。出错不影响看板其他部分。"""
-    try:
-        latest = latest or json.load(open(data / "latest.json", encoding="utf-8"))
-        result = live.compute(ROOT, data, latest)
-        if result:
-            cfg = json.load(open(ROOT / "live/config.json", encoding="utf-8"))
-            result["capital_as_of"] = cfg.get("capital_as_of", cfg.get("start_date"))
-            result["holdings_confirmed"] = cfg.get("holdings_confirmed", True)
-            if not result["holdings_confirmed"]:
-                for key in ("cash", "mv", "eq", "total_ret", "day_pnl", "pnl_closed", "win"):
-                    result[key] = None
-                result["eq_hist"] = []
-                result["plan"] = []
-                result["signals"] = []
-                result["warnings"] = ["持仓与可用现金尚未录入，个人总资产、盈亏及操作计划暂不计算。"] + result.get("warnings", [])
-            result["plan"] = []
-            result["signals"] = []
-            result["warnings"] = [w for w in result.get("warnings", []) if not w.startswith("非策略信号的操作")]
-        return result
-    except Exception:  # noqa: BLE001
-        print("实盘账户计算失败\n" + traceback.format_exc())
-        return dict(error=traceback.format_exc()[-1500:])
+PRIVATE_PLAN_BUDGET = frozenset({
+    "available_cash", "equity_basis", "maximum_single_stock_amount",
+    "maximum_priority_cash", "cash_after_priority_scenarios",
+})
+PRIVATE_PLAN_SIZE = frozenset({"shares_if_selected", "planned_shares", "maximum_cash_if_selected"})
+
+
+def public_research(bundle):
+    """Keep the research and audit metadata, not account-derived sizing."""
+    wrapper = bundle.get("trading_plan")
+    if not isinstance(wrapper, dict) or not isinstance(wrapper.get("plan"), dict):
+        return bundle
+    plan = wrapper["plan"]
+    budget = plan.get("budget") or {}
+    candidates = plan.get("candidates") or []
+    public_plan = {
+        **plan,
+        "budget": {k: v for k, v in budget.items() if k not in PRIVATE_PLAN_BUDGET},
+        "candidates": [{k: v for k, v in row.items() if k not in PRIVATE_PLAN_SIZE} for row in candidates],
+    }
+    return {**bundle, "trading_plan": {**wrapper, "plan": public_plan, "account_sizing_withheld": True}}
+
+
+def account_alert(item):
+    return str(item.get("title", "")).startswith("实盘·")
 
 
 def build_site(data: Path, site: Path):
@@ -140,6 +142,15 @@ def build_site(data: Path, site: Path):
     if site.exists():
         shutil.rmtree(site)
     shutil.copytree(ROOT / "site", site)
+    for path in site.rglob("*"):
+        if path.is_file() and (path.name == "live.json" or "live" in path.relative_to(site).parts):
+            raise ValueError("Public Pages output contains a private ledger path")
+    research_path = site / "research-data/research.json"
+    if research_path.is_file():
+        bundle = json.loads(research_path.read_text(encoding="utf-8"))
+        sanitized = public_research(bundle)
+        if sanitized != bundle:
+            jdump(sanitized, research_path)
     d = site / "data"; d.mkdir(exist_ok=True)
     source_latest = json.load(open(data / "latest.json", encoding="utf-8"))
     account_names = tuple(source_latest.get("accounts", {})) + ("回测账户", "回测成交", "实盘·", "二次买")
@@ -159,13 +170,6 @@ def build_site(data: Path, site: Path):
     jdump(dict(cols=["date", "ldn", "breadth", "eff_ma3", "n_traded"],
                rows=[[r["date"], int(r["ldn"]), float(r["breadth"]), float(r["eff_ma3"]) if r["eff_ma3"] else None,
                       int(r["n_traded"])] for r in rows]), d / "market.json")
-    L = live_account(data)
-    if L and not L.get("error"):
-        actual_fields = ("code", "name", "shares", "avg", "close", "close_date", "mv", "pnl", "ret", "entry", "last_buy", "src")
-        L["holdings"] = [{k: h.get(k) for k in actual_fields} for h in L.get("holdings", [])]
-        for key in ("sizing", "main_pct", "fill_pct", "max_fires"):
-            L.pop(key, None)
-    jdump(L or {}, d / "live.json")
     runs = []
     p = data / "history/runs.jsonl"
     if p.exists():
@@ -266,10 +270,6 @@ def run_daily(a):
     save_state(S, data)
     append_market(data, rep, S)
     write_snapshot(data, target, clean)
-    L = live_account(data, latest)
-    if L and not L.get("error"):
-        all_alerts += live.alerts(L)
-    latest["alerts"] = all_alerts
     jdump(latest, data / "latest.json")
     with open(data / "history/runs.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(dict(date=target, run_at=latest["generated_at"], sources=sources, stats=stats_all,
@@ -284,11 +284,11 @@ def write_notify(res, data: Path, out: Path, site_url: str):
     st_path = data / "notify_status.json"
     st = json.load(open(st_path, encoding="utf-8")) if st_path.exists() else {}
     if res["status"] == "ok":
-        alerts = [x for x in res["alerts"] if x["level"] in ("red", "yellow")]
+        alerts = [x for x in res["alerts"] if x["level"] in ("red", "yellow") and not account_alert(x)]
         latest = res["latest"]
     elif res["status"] == "skip" and st.get("date") == res["date"] and st.get("state") == "pending":
         latest = json.load(open(data / "latest.json", encoding="utf-8"))   # 上次没发出去 → 重试
-        alerts = [x for x in latest["alerts"] if x["level"] in ("red", "yellow")]
+        alerts = [x for x in latest["alerts"] if x["level"] in ("red", "yellow") and not account_alert(x)]
     else:
         return
     if not alerts:

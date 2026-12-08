@@ -3,3 +3,7 @@ __pycache__/
 _site/
 out/
 databranch/
+
+# Private real-account files must never be committed.
+/live/
+/private-ledger/

@@ -37,7 +37,7 @@
   <nav class="wrap tabs" id="tabs">
     <button data-tab="research" class="on">我的研究</button>
     <button data-tab="today">主板行情</button>
-    <button data-tab="live">我的账户</button>
+    <button data-tab="live">本地记账</button>
     <button data-tab="signal">原F策略参考</button>
     <button data-tab="market">市场历史</button>
     <button data-tab="quality">数据质量</button>
@@ -50,7 +50,6 @@
   <!-- 今日 -->
   <section id="tab-today" class="tab">
     <div id="alerts"></div>
-    <div id="live-brief"></div>
     <div class="tiles" id="market-tiles"></div>
     <div class="card">
       <div class="card-h">
@@ -63,33 +62,13 @@
     </div>
   </section>
 
-  <!-- 实盘 -->
+  <!-- 记账与公开研究分开 -->
   <section id="tab-live" class="tab">
+    <div class="card">
+      <h2>实盘仅在本地记账</h2>
+      <p>此公开看板不读取或保存账户、持仓和成交。请打开单独保存的离线记账页；不要把记账备份上传到此仓库。</p>
+    </div>
     <div class="card ops" id="ops-card"></div>
-    <div id="live-warn"></div>
-    <div class="tiles" id="live-tiles"></div>
-    <div class="card">
-      <h2>真实账户记录</h2>
-      <p class="hint">账户只按你确认的现金、持仓和已成交记录更新。策略计划或价格触发不会自动记为你的买入或卖出。</p>
-      <div id="live-plan"></div>
-    </div>
-    <div class="card">
-      <h2>当前持仓</h2>
-      <div id="live-hold"></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>我的资金记录</h2><div class="legend" id="live-legend"></div></div>
-      <div class="chart" id="live-chart"></div>
-    </div>
-    <div class="card">
-      <h2>已平仓</h2>
-      <div class="tbl-wrap"><table id="live-closed"></table></div>
-    </div>
-    <div class="card">
-      <h2>成交记录</h2>
-      <p class="hint">来源 <code>live/trades.csv</code>。费用标 * 的是按F版费率估算（没填实际费用）。</p>
-      <div class="tbl-wrap tall"><table id="live-flows"></table></div>
-    </div>
   </section>
 
   <!-- F版信号 -->
@@ -144,11 +123,11 @@
 </main>
 <footer class="wrap foot">数据来自公开行情接口，仅供研究记录，不构成投资建议。回测参数在同一段历史上选出，存在过拟合风险。</footer>
 <script src="platform-freshness.js?v=sync-20261203"></script>
-<script src="ops.js?v=sync-20261203"></script>
+<script src="ops.js?v=public-20261208"></script>
 <script src="market-calendar.js?v=sync-20261203"></script>
 <script src="realtime-quotes.js?v=b13-local-20261203"></script>
 <script src="research-cards.js?v=card-details-20261203"></script>
-<script src="app.js?v=sync-20261203"></script>
-<script src="research.js?v=sync-20261203"></script>
+<script src="app.js?v=public-20261208"></script>
+<script src="research.js?v=public-20261208"></script>
 </body>
 </html>
