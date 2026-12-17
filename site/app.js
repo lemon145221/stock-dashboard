@@ -78,7 +78,7 @@
       return `<div class="sig"><div class="h"><span class="pill ${main ? "main" : "fill"}">${esc(s.kind)}${main && s.nth >= 2 ? "·第2次" : ""}</span>${stock(s.name, s.code)}</div>
         <div class="b">信号日 ${esc(s.sig_date)} 收盘 ${num(s.close)}（<span class="${cls(s.pct)}">${pct(s.pct, 2, true)}</span>），流通市值 ${num(s.fmv, 1)} 亿${s.prev_rank ? `，前一日20日涨幅排名第 ${s.prev_rank}` : ""}${s.r20_at != null ? `，进池时20日涨幅 ${pct(s.r20_at)}` : ""}</div>
         <div class="b">下一交易日开盘集合竞价买；开盘价 = 涨停 ${num(s.next_lu)} 或 跌停 ${num(s.next_ld)} 则放弃。</div>
-        <div class="b">个人资金与持仓请查看“我的账户”。此处仅展示F版观察信号。</div></div>`;
+        <div class="b">此处仅展示 F 版观察信号。实盘记账仅在本地。</div></div>`;
     }).join("");
 
     const pool = L.pool;
